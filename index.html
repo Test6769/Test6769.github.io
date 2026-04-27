@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang='pl'>
+<head>
+<meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1.0'>
+<title>GeoQuiz ZST Mielec</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Segoe UI,Arial,sans-serif}
+body{min-height:100vh;background:linear-gradient(135deg,#0f172a,#1e3a8a,#06b6d4);color:#fff;padding:20px}
+.wrapper{max-width:1100px;margin:auto}
+.header{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:20px;background:rgba(255,255,255,.08);padding:15px 25px;border-radius:24px;backdrop-filter:blur(12px)}
+.logo{display:flex;align-items:center;gap:14px;font-size:22px;font-weight:700}.logo-circle{width:60px;height:60px;border-radius:50%;background:#fff;color:#1e3a8a;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px}
+.title{text-align:right;font-size:14px;color:#dbeafe}
+.card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:28px;padding:35px;box-shadow:0 25px 50px rgba(0,0,0,.35);backdrop-filter:blur(14px)}
+h1,h2{text-align:center;margin-bottom:14px}.welcome{font-size:34px;font-weight:800;line-height:1.2}.sub{color:#dbeafe;text-align:center;margin-bottom:25px}.hidden{display:none}
+.btn{width:100%;padding:15px;border:none;border-radius:16px;background:linear-gradient(90deg,#22c55e,#16a34a);color:#fff;font-size:18px;font-weight:700;cursor:pointer;transition:.25s}.btn:hover{transform:translateY(-3px);box-shadow:0 10px 20px rgba(0,0,0,.25)}
+input{width:100%;padding:15px;border:none;border-radius:16px;margin-bottom:16px;font-size:16px;color:#333}
+.top{display:flex;justify-content:space-between;margin-bottom:10px;color:#dbeafe}.progress{height:12px;background:rgba(255,255,255,.1);border-radius:999px;overflow:hidden;margin-bottom:20px}.bar{height:100%;width:0;background:linear-gradient(90deg,#22c55e,#3b82f6)}
+.answers{display:grid;gap:12px}.answer{padding:15px;border-radius:16px;border:2px solid rgba(255,255,255,.12);cursor:pointer;background:rgba(255,255,255,.05);transition:.2s}.answer:hover{transform:scale(1.02);border-color:#60a5fa}
+.correct{background:#16a34a !important;border-color:#fff !important}.wrong{background:#dc2626 !important}
+.score{font-size:62px;font-weight:900;text-align:center;margin:15px 0}.ranking{margin-top:20px;background:rgba(255,255,255,.06);padding:20px;border-radius:20px}
+.ranking li{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08);list-style-position: inside;}
+footer{text-align:center;margin-top:18px;color:#dbeafe;font-size:14px}
+#qr-container{margin-top:20px;text-align:center;background:rgba(255,255,255,0.05);padding:15px;border-radius:20px}
+</style>
+</head>
+<body>
+<div class='wrapper'>
+    <div class='header'>
+        <div class='logo'><img src='zst-logo.jpg' alt='Logo ZST Mielec' style='width:60px;height:60px;border-radius:50%;background:#fff;padding:4px;object-fit:contain'> ZST MIELEC</div>
+        <div class='title'>Dni Otwarte • Quiz Geograficzny</div>
+    </div>
+
+    <div class='card'>
+        <div id='start'>
+            <h1 class='welcome'>Witamy uczniów na dniach otwartych w ZST MIELEC</h1>
+            <p class='sub'>Zmierz się z 15 losowymi pytaniami!</p>
+            <input id='nick' type="text" placeholder='Twoje imię / Nick'>
+            <button class='btn' onclick='startQuiz()'>START</button>
+        </div>
+
+        <div id='quiz' class='hidden'>
+            <div class='top'><span id='count'></span><span id='points'></span></div>
+            <div class='progress'><div class='bar' id='bar'></div></div>
+            <h2 id='question'></h2>
+            <div style='text-align:center'>
+                <img id='qimg' style='max-width:100%;max-height:220px;border-radius:18px;margin:10px auto;display:none;object-fit:cover'>
+            </div>
+            <div class='answers' id='answers'></div>
+            <button class='btn hidden' id='next' onclick='nextQuestion()' style='margin-top:15px'>Dalej</button>
+        </div>
+
+        <div id='result' class='hidden'>
+            <h1>🏆 Koniec!</h1>
+            <div class='score' id='finalScore'></div>
+            <p class='sub' id='message'></p>
+            <button class='btn' onclick='restartQuiz()'>Zagraj jeszcze raz</button>
+        </div>
+
+        <div class='ranking'>
+            <h2>🥇 Najlepsze wyniki</h2>
+            <ol id='ranking'></ol>
+        </div>
+    </div>
+
+    <footer>
+        Projekt: <b>Tomasz Głodzik</b> & <b>Kacper Krempa</b>
+        <div id="qr-container">
+            <div id="qrcode"></div>
+            <p style='margin-top:8px'>Zagraj na telefonie!</p>
+        </div>
+    </footer>
+</div>
+
+<script>
+const allQuestions = [
+    {q:'Rozpoznaj flagę Polski',img:'https://upload.wikimedia.org/wikipedia/en/1/12/Flag_of_Poland.svg',a:['Polska','Monako','Indonezja','Austria'],c:0},
+    {q:'Gdzie znajduje się Wieża Eiffla?',img:'https://upload.wikimedia.org/wikipedia/commons/a/a8/Tour_Eiffel_Wikimedia_Commons.jpg',a:['Rzym','Berlin','Madryt','Paryż'],c:3},
+    {q:'Rozpoznaj państwo po Koloseum',img:'https://upload.wikimedia.org/wikipedia/commons/d/de/Colosseo_2020.jpg',a:['Włochy','Grecja','Hiszpania','Francja'],c:0},
+    {q:'W jakim kraju znajduje się Opera w Sydney?',img:'https://upload.wikimedia.org/wikipedia/commons/a/a0/Sydney_Opera_House_2.jpg',a:['Wielka Brytania','USA','Australia','Kanada'],c:2},
+    {q:'W jakim mieście stoi Big Ben?',img:'https://upload.wikimedia.org/wikipedia/commons/7/77/Big_Ben_2012.jpg',a:['Dublin','Londyn','Berlin','Praga'],c:1},
+    {q:'Stolica Polski to:',a:['Kraków','Poznań','Gdańsk','Warszawa'],c:3},
+    {q:'Największy ocean na świecie?',a:['Indyjski','Atlantycki','Spokojny','Arktyczny'],c:2},
+    {q:'Góra Fudżi leży w:',a:['Chinach','Japonii','Korei','Tajlandii'],c:1},
+    {q:'Najwyższy szczyt świata to:',a:['K2','Everest','Mont Blanc','Rysy'],c:1},
+    {q:'Sahara leży na kontynencie:',a:['Azja','Afryka','Australia','Europa'],c:1},
+    {q:'Najdłuższa rzeka w Polsce?',a:['Odra','Warta','Wisła','Bug'],c:2},
+    {q:'Włochy mają kształt:',a:['Buta','Rękawicy','Trójkąta','Koła'],c:0},
+    {q:'Stolica Niemiec to:',a:['Monachium','Hamburg','Frankfurt','Berlin'],c:3},
+    {q:'Największy kraj pod względem powierzchni?',a:['USA','Rosja','Kanada','Chiny'],c:1},
+    {q:'Rzeka Amazonka płynie przez:',a:['Egipt','Indie','Brazylia','Rosję'],c:2},
+    {q:'Stolica Francji?',a:['Lyon','Marsylia','Paryż','Nantes'],c:2},
+    {q:'Linia dzieląca Ziemię na północną i południową:',a:['Południk','Równik','Zwrotnik','Biegun'],c:1},
+    {q:'Piramidy w Gizie znajdują się w:',a:['Maroko','Egipt','Libia','Tunezja'],c:1},
+    {q:'Stolica Czech?',a:['Praga','Bratysława','Wiedeń','Budapeszt'],c:0},
+    {q:'Największa wyspa świata?',a:['Madagaskar','Islandia','Grenlandia','Borneo'],c:2},
+    {q:'Najdłuższa granica Polski jest z:',a:['Niemcami','Czechami','Słowacją','Ukrainą'],c:1},
+    {q:'Morze nad Polską to Morze:',a:['Czarne','Północne','Bałtyckie','Adriatyckie'],c:2},
+    {q:'Wielki Mur znajduje się w:',a:['Indiach','Japonii','Mongolii','Chinach'],c:3},
+    {q:'Stolica Hiszpanii?',a:['Barcelona','Sewilla','Madryt','Walencja'],c:2},
+    {q:'Najzimniejszy kontynent:',a:['Europa','Ameryka','Azja','Antarktyda'],c:3},
+    {q:'Dubaj leży w:',a:['Arabii Saudyjskiej','ZEA','Katarze','Omanie'],c:1},
+    {q:'Stolica Włoch?',a:['Mediolan','Wenecja','Rzym','Florencja'],c:2},
+    {q:'Najwyższe góry w Polsce?',a:['Bieszczady','Sudety','Tatry','Góry Świętokrzyskie'],c:2},
+    {q:'Stolica USA?',a:['Nowy Jork','Waszyngton','Chicago','Miami'],c:1},
+    {q:'Kraj tulipanów i wiatraków?',a:['Belgia','Holandia','Dania','Szwecja'],c:1},
+    {q:'Największe jezioro w Polsce?',a:['Mamry','Hańcza','Morskie Oko','Śniardwy'],c:3},
+    {q:'Stolica Austrii?',a:['Wiedeń','Salzburg','Graz','Innsbruck'],c:0},
+    {q:'Brazylia leży w Ameryce:',a:['Północnej','Południowej','Środkowej','Łacińskiej'],c:1},
+    {q:'Stolica Grecji?',a:['Saloniki','Patras','Ateny','Heraklion'],c:2},
+    {q:'Najgłębsze jezioro świata?',a:['Wiktoria','Bajkał','Górne','Kaspijskie'],c:1},
+    {q:'Stolica Portugalii?',a:['Porto','Lizbona','Faro','Madryt'],c:1},
+    {q:'Przez Warszawę płynie:',a:['Odra','Warta','Wisła','Bug'],c:2},
+    {q:'Stolica Rosji?',a:['Petersburg','Nowosybirsk','Moskwa','Kijów'],c:2},
+    {q:'Najwyższy szczyt Tatr w Polsce?',a:['Giewont','Rysy','Kasprowy Wierch','Świnica'],c:1},
+    {q:'Stolica Słowacji?',a:['Praga','Bratysława','Ljubljana','Zagrzeb'],c:1},
+    {q:'Ocean oblewający Europę od zachodu?',a:['Spokojny','Indyjski','Atlantycki','Arktyczny'],c:2},
+    {q:'Kraj kojarzony z pizzą?',a:['Francja','Włochy','Hiszpania','Grecja'],c:1},
+    {q:'Stolica Węgier?',a:['Budapeszt','Bukareszt','Belgrad','Zagrzeb'],c:0},
+    {q:'Który kontynent jest najmniejszy?',a:['Europa','Australia','Antarktyda','Ameryka Płd.'],c:1},
+    {q:'Stolica Litwy?',a:['Ryga','Tallinn','Wilno','Kowno'],c:2},
+    {q:'Najdłuższa rzeka świata?',a:['Amazonka','Nil','Missisipi','Jangcy'],c:1},
+    {q:'Stolica Szwecji?',a:['Oslo','Sztokholm','Kopenhaga','Helsinki'],c:1},
+    {q:'W jakim kraju leży góra Mont Blanc?',a:['Włochy/Francja','Austria','Szwajcaria','Niemcy'],c:0},
+    {q:'Najwyższe góry świata to:',a:['Andy','Alpy','Himalaje','Kordyliery'],c:2},
+    {q:'Stolica Finlandii?',a:['Helsinki','Turku','Tampere','Oulu'],c:0},
+    {q:'Przez jaki kraj płynie Dunaj?',a:['Polska','Węgry','Włochy','Francja'],c:1}
+];
+
+let questions = [], index = 0, score = 0, nick = '';
+
+// DŹWIĘKI ZAMienione
+const good = new Audio('https://assets.mixkit.co/active_storage/sfx/2019/2019-preview.mp3'); 
+const bad = new Audio('https://assets.mixkit.co/active_storage/sfx/2017/2017-preview.mp3');
+
+function generateQR() {
+    const currentUrl = window.location.href;
+    const qrDiv = document.getElementById('qrcode');
+    qrDiv.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(currentUrl)}" alt="QR Code" style="border-radius:12px; background:white; padding:8px;">`;
+}
+
+function shuffle(a) {
+    let array = [...a];
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array.slice(0, 15);
+}
+
+function startQuiz() {
+    nick = document.getElementById('nick').value.trim() || 'Anonim';
+    questions = shuffle(allQuestions);
+    index = 0;
+    score = 0;
+    document.getElementById('start').classList.add('hidden');
+    document.getElementById('quiz').classList.remove('hidden');
+    document.getElementById('result').classList.add('hidden');
+    showQuestion();
+}
+
+function showQuestion() {
+    let q = questions[index];
+    document.getElementById('count').textContent = `Pytanie ${index + 1}/15`;
+    document.getElementById('points').textContent = `Punkty: ${score}`;
+    document.getElementById('question').textContent = q.q;
+    
+    const imgEl = document.getElementById('qimg');
+    if (q.img) { imgEl.src = q.img; imgEl.style.display = 'inline-block'; } 
+    else { imgEl.style.display = 'none'; }
+    
+    document.getElementById('bar').style.width = ((index / 15) * 100) + '%';
+    const ansContainer = document.getElementById('answers');
+    ansContainer.innerHTML = '';
+    document.getElementById('next').classList.add('hidden');
+
+    q.a.forEach((ans, i) => {
+        let d = document.createElement('div');
+        d.className = 'answer';
+        d.textContent = ans;
+        d.onclick = () => check(i, d);
+        ansContainer.appendChild(d);
+    });
+}
+
+function check(i, e) {
+    let q = questions[index];
+    document.querySelectorAll('.answer').forEach(x => x.onclick = null);
+    const allAns = document.querySelectorAll('.answer');
+    
+    if (i === q.c) {
+        score++;
+        e.classList.add('correct');
+        good.play().catch(() => {});
+    } else {
+        e.classList.add('wrong');
+        allAns[q.c].classList.add('correct');
+        bad.play().catch(() => {});
+    }
+    document.getElementById('points').textContent = `Punkty: ${score}`;
+    document.getElementById('next').classList.remove('hidden');
+}
+
+function nextQuestion() {
+    index++;
+    if (index < 15) showQuestion();
+    else finish();
+}
+
+function finish() {
+    document.getElementById('quiz').classList.add('hidden');
+    document.getElementById('result').classList.remove('hidden');
+    document.getElementById('finalScore').textContent = `${score}/15`;
+    
+    let msg = score >= 13 ? "Geniusz! Znasz świat idealnie!" : 
+              score >= 9 ? "Świetnie Ci poszło!" : 
+              "Dobra próba, zagraj jeszcze raz!";
+    
+    document.getElementById('message').textContent = msg;
+    saveRanking();
+    loadRanking();
+}
+
+function restartQuiz() {
+    document.getElementById('result').classList.add('hidden');
+    document.getElementById('start').classList.remove('hidden');
+}
+
+function saveRanking() {
+    let d = JSON.parse(localStorage.getItem('geoRank') || '[]');
+    d.push({nick, score, time: new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})});
+    d.sort((a, b) => b.score - a.score);
+    localStorage.setItem('geoRank', JSON.stringify(d.slice(0, 10)));
+}
+
+function loadRanking() {
+    let d = JSON.parse(localStorage.getItem('geoRank') || '[]');
+    const rankEl = document.getElementById('ranking');
+    rankEl.innerHTML = '';
+    d.forEach((x, i) => {
+        let li = document.createElement('li');
+        li.innerHTML = `<b>${i+1}.</b> ${x.nick} — ${x.score}/15 <span style="opacity:0.5; font-size:11px">(${x.time})</span>`;
+        rankEl.appendChild(li);
+    });
+}
+
+window.onload = () => {
+    loadRanking();
+    generateQR();
+};
+</script>
+</body>
+</html>
